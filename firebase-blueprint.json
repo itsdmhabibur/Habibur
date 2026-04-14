@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "Garage": {
+      "title": "Garage",
+      "description": "Represents a garage profile",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the garage" },
+        "address": { "type": "string", "description": "Address of the garage" },
+        "ownerEmail": { "type": "string", "description": "Email of the garage owner" },
+        "language": { "type": "string", "enum": ["bn", "en"], "description": "Preferred language" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["name", "ownerEmail", "language"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Represents a recurring customer for auto-fill",
+      "type": "object",
+      "properties": {
+        "phone": { "type": "string", "description": "Customer mobile number" },
+        "name": { "type": "string", "description": "Customer name" },
+        "lastVehicleModel": { "type": "string", "description": "Last vehicle model used" },
+        "lastVehicleCategory": { "type": "string", "description": "Last vehicle category used" },
+        "garageId": { "type": "string", "description": "ID of the garage this customer belongs to" }
+      },
+      "required": ["phone", "name", "garageId"]
+    },
+    "ParkingEntry": {
+      "title": "Parking Entry",
+      "description": "Represents a single parking record",
+      "type": "object",
+      "properties": {
+        "tokenNumber": { "type": "string", "description": "Unique token number for the entry" },
+        "vehicleCategory": { "type": "string", "enum": ["Motorcycle", "Cycle", "Private Car"], "description": "Category of the vehicle" },
+        "vehicleModel": { "type": "string", "description": "Model of the vehicle" },
+        "customerName": { "type": "string", "description": "Name of the customer" },
+        "customerPhone": { "type": "string", "description": "Phone number of the customer" },
+        "entryTime": { "type": "string", "format": "date-time", "description": "Time of entry" },
+        "exitTime": { "type": "string", "format": "date-time", "description": "Time of exit" },
+        "status": { "type": "string", "enum": ["active", "released"], "description": "Current status of the parking" },
+        "garageId": { "type": "string", "description": "ID of the garage where the vehicle is parked" }
+      },
+      "required": ["tokenNumber", "vehicleCategory", "customerName", "customerPhone", "entryTime", "status", "garageId"]
+    }
+  },
+  "firestore": {
+    "/garages/{garageId}": {
+      "schema": "Garage",
+      "description": "Collection of garage profiles"
+    },
+    "/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "Collection of customers for auto-fill"
+    },
+    "/parking_entries/{entryId}": {
+      "schema": "ParkingEntry",
+      "description": "Collection of parking entries"
+    }
+  }
+}

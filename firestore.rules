@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: garages
+    // Fields: name (string), address (string), ownerEmail (string), language (string), createdAt (timestamp)
+    //
+    // Collection: customers
+    // Fields: phone (string), name (string), lastVehicleModel (string), lastVehicleCategory (string), garageId (string)
+    //
+    // Collection: parking_entries
+    // Fields: tokenNumber (string), vehicleCategory (string), vehicleModel (string), customerName (string), customerPhone (string), entryTime (timestamp), exitTime (timestamp), status (string), garageId (string)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isGarageOwner(garageId) {
+      return isAuthenticated() && request.auth.uid == garageId;
+    }
+
+    function isDataOwner(garageIdField) {
+      return isAuthenticated() && request.auth.uid == garageIdField;
+    }
+
+    // Domain Validators
+    function isValidGarage(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.ownerEmail is string && data.ownerEmail == request.auth.token.email &&
+             data.language in ['bn', 'en'];
+    }
+
+    function isValidCustomer(data) {
+      return data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.garageId == request.auth.uid;
+    }
+
+    function isValidParkingEntry(data) {
+      return data.tokenNumber is string && data.tokenNumber.size() > 0 &&
+             data.vehicleCategory in ['Motorcycle', 'Cycle', 'Private Car'] &&
+             data.customerName is string && data.customerName.size() > 0 &&
+             data.customerPhone is string && data.customerPhone.size() >= 10 &&
+             data.status in ['active', 'released'] &&
+             data.garageId == request.auth.uid;
+    }
+
+    // Rules
+    match /garages/{garageId} {
+      allow read: if isGarageOwner(garageId);
+      allow create: if isGarageOwner(garageId) && isValidGarage(request.resource.data);
+      allow update: if isGarageOwner(garageId) && isValidGarage(request.resource.data);
+    }
+
+    match /customers/{customerId} {
+      allow read: if isAuthenticated() && resource.data.garageId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidCustomer(request.resource.data);
+      allow update: if isAuthenticated() && resource.data.garageId == request.auth.uid && isValidCustomer(request.resource.data);
+    }
+
+    match /parking_entries/{entryId} {
+      allow read: if isAuthenticated() && resource.data.garageId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidParkingEntry(request.resource.data);
+      allow update: if isAuthenticated() && resource.data.garageId == request.auth.uid && isValidParkingEntry(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.garageId == request.auth.uid;
+    }
+    
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
